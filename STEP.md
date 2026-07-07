@@ -1,10 +1,11 @@
-# Step 02 — A real database (Room)
+# Step 03 — Clean architecture (Repository + ViewModel)
 
 > ✋ **Read this before you open the IDE.** Do section 1 on paper first.
 
-**Start from:** `step-01-ui`  ·  **Goal of this step:** the notes live in a Room
-database, so they survive **closing and reopening the app**. The Activity still
-talks to the database directly (we clean that up next session).
+**Start from:** `step-02-room`  ·  **Goal of this step:** move all the database
+code **out** of the Activity. The app behaves *exactly* the same — but the code
+is now split into layers you can test and reuse. This is a **refactor**: same
+behaviour, better structure.
 
 ---
 
@@ -12,67 +13,62 @@ talks to the database directly (we clean that up next session).
 
 Answer on paper:
 
-1. **The table.** Room turns your `Note` class into a database table. Which
-   annotation marks the class as a table? Which marks the primary key? Why ask
-   Room to **auto-generate** the id instead of setting it yourself?
-2. **The three Room pieces.** Room needs an **Entity**, a **DAO**, and a
-   **Database**. In one line each, what is each one responsible for?
-3. **Reads vs writes.** In the DAO, the "get all notes" method returns
-   `LiveData<List<Note>>`, but insert/update/delete are `suspend fun`. Why the
-   difference? (Hint: which one keeps giving you values over time, and which one
-   happens once?)
-4. **The data flow.** Fill the arrows for what happens after the `+` tap:
+1. **Three new jobs.** We add a **Repository**, a **ViewModel**, and a
+   **Factory**. In one line each: what is each one responsible for?
+2. **Why a Factory at all?** Our `NoteViewModel` needs a `NoteRepository` in its
+   constructor. Why can't the system just build the ViewModel for us the normal
+   way — what does the Factory solve?
+3. **Draw the layers** and the direction data flows:
 
 ```
-  tap +  ──►  dao.insert(note)  ──►  ??????  ──►  the list updates
+  Activity  ──►  ViewModel  ──►  Repository  ──►  DAO  ──►  Room
 ```
 
-   Why does the Activity **not** need to add the note to the adapter itself?
+   Which arrows are "asks for data / calls a function", and which way does the
+   **data** actually travel back?
+4. **The rule.** After this step, `MainActivity` is allowed to reference only
+   **one** of these classes. Which one? Which classes must now *disappear* from
+   the Activity?
 
 ## 2. Design checklist — tick before coding
 
-- [ ] I can name the Room annotations I'll use (`@Entity`, `@PrimaryKey`, `@Dao`, `@Database`, `@Insert`…).
-- [ ] I can explain why reads are `LiveData` and writes are `suspend`.
-- [ ] I can draw the insert → LiveData → observer → adapter loop from memory.
-- [ ] I know why we keep a **single** database instance (a singleton).
+- [ ] I can state the job of Repository vs ViewModel vs Factory.
+- [ ] I can explain why a ViewModel with a constructor argument needs a Factory.
+- [ ] I know `MainActivity` should mention **only** `NoteViewModel` (no `NoteDatabase`/`NoteDao`).
+- [ ] I understand this step changes **no** visible behaviour — that's expected.
 
-## 3. Now build it (open the guide: Session 2)
+## 3. Now build it (open the guide: Session 3)
 
 | File | Change |
 |------|--------|
-| `Note.kt` | add `@Entity` / `@PrimaryKey(autoGenerate=true)`; add `createdAt` |
-| `NoteDao.kt` | **new** — `observeAll(): LiveData<List<Note>>` + `suspend` insert/update/delete |
-| `NoteDatabase.kt` | **new** — the `@Database` singleton |
-| `MainActivity.kt` | drop the in-memory list; observe `dao.observeAll()`; insert in a coroutine |
-
-> Gradle already has the Room + coroutine dependencies wired up — you only write
-> Kotlin this session.
+| `NoteRepository.kt` | **new** — wraps the DAO; exposes `allNotes` + `insert/update/delete` |
+| `NoteViewModel.kt` | **new** — exposes `notes: LiveData<…>` + `addNote(...)`; writes in `viewModelScope` |
+| `NoteViewModelFactory.kt` | **new** — builds the ViewModel with its Repository |
+| `MainActivity.kt` | delete all DB code; get the ViewModel via `by viewModels { … }`; observe `viewModel.notes` |
 
 ## 4. Verify (run it)
 
-- Tap `+` a few times → notes appear.
-- **Fully close the app** (swipe it away) and reopen → **your notes are still
-  there.** That persistence is the whole point of Session 2.
-- **Bonus — rotate the screen:** the notes stay too. Why? Because they now live
-  in the database, not in the Activity. (So what's left for a `ViewModel` to do?
-  That's Session 3 — it's about *clean architecture*, not just persistence.)
+- The app does **exactly** what it did in Session 2: tap `+` adds a note, notes
+  persist across a restart. Nothing on screen changed.
+- Open `MainActivity` and confirm: **no** `NoteDatabase` / `NoteDao` reference
+  anywhere except inside the `by viewModels { … }` assembly block.
+- The win is invisible from the outside but real: the data logic is now testable
+  and lives in one place.
 
 ## 5. Save your work
 
 ```bash
 git add .
-git commit -m "Session 2: Room database (Entity + DAO + Database)"
+git commit -m "Session 3: Repository + ViewModel + Factory"
 git push
 ```
 
 ## 6. Self-check against the reference
 
 ```bash
-git diff step-02-room        # differences between your code and the solution
+git diff step-03-mvvm
 ```
 
-Same structure + it persists across a restart = you nailed it.
-
 ---
-**Next:** `step-03-mvvm` — get the database code **out** of the Activity, into a
-Repository + ViewModel.
+**Next:** `step-04-list` — make the list look like the prototype: **Pinned / All
+notes** sections, relative timestamps, and DiffUtil.
