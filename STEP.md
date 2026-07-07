@@ -1,80 +1,78 @@
-# Step 01 — Static UI & the "God Activity"
+# Step 02 — A real database (Room)
 
-> ✋ **Read this before you open the IDE.** Do section 1 on paper. Only start
-> coding once you've answered the design questions — thinking on paper first is
-> what stops you drowning in compiler errors later.
+> ✋ **Read this before you open the IDE.** Do section 1 on paper first.
 
-**Start from:** `step-00-scaffold`  ·  **Goal of this step:** a scrolling list of
-notes + a `+` button, with everything crammed into `MainActivity` (on purpose).
+**Start from:** `step-01-ui`  ·  **Goal of this step:** the notes live in a Room
+database, so they survive **closing and reopening the app**. The Activity still
+talks to the database directly (we clean that up next session).
 
 ---
 
 ## 1. Design first — no IDE yet ✋
 
-Answer these on paper. Don't write Kotlin, just decide:
+Answer on paper:
 
-1. **The data.** A note needs to hold some information. Which fields? What Kotlin
-   type is each one? Which field identifies a note uniquely?
-2. **The adapter.** A `RecyclerView.Adapter` makes you override three methods.
-   Write just their **signatures** (name + parameters + return type, no body):
-   - one that creates an empty row …
-   - one that fills a row with data …
-   - one that reports how many items there are …
-3. **Where does the list live** in this step? Given that answer, **what breaks
-   when the screen rotates**, and why?
-4. **The + button.** List the steps, in order, that make a new note appear on
-   screen after a tap.
-
-Then sketch the data flow with arrows:
+1. **The table.** Room turns your `Note` class into a database table. Which
+   annotation marks the class as a table? Which marks the primary key? Why ask
+   Room to **auto-generate** the id instead of setting it yourself?
+2. **The three Room pieces.** Room needs an **Entity**, a **DAO**, and a
+   **Database**. In one line each, what is each one responsible for?
+3. **Reads vs writes.** In the DAO, the "get all notes" method returns
+   `LiveData<List<Note>>`, but insert/update/delete are `suspend fun`. Why the
+   difference? (Hint: which one keeps giving you values over time, and which one
+   happens once?)
+4. **The data flow.** Fill the arrows for what happens after the `+` tap:
 
 ```
-  the list of notes  ──►  ??????  ──►  rows on screen
+  tap +  ──►  dao.insert(note)  ──►  ??????  ──►  the list updates
 ```
+
+   Why does the Activity **not** need to add the note to the adapter itself?
 
 ## 2. Design checklist — tick before coding
 
-- [ ] I can list `Note`'s fields and the type of each.
-- [ ] I wrote the 3 adapter method signatures from memory.
-- [ ] I can say, in one sentence, why rotating the screen loses the new notes.
-- [ ] I know which file each piece of code goes in (see below).
+- [ ] I can name the Room annotations I'll use (`@Entity`, `@PrimaryKey`, `@Dao`, `@Database`, `@Insert`…).
+- [ ] I can explain why reads are `LiveData` and writes are `suspend`.
+- [ ] I can draw the insert → LiveData → observer → adapter loop from memory.
+- [ ] I know why we keep a **single** database instance (a singleton).
 
-## 3. Now build it (open the guide: Session 1)
+## 3. Now build it (open the guide: Session 2)
 
-Files you create / edit in this step:
+| File | Change |
+|------|--------|
+| `Note.kt` | add `@Entity` / `@PrimaryKey(autoGenerate=true)`; add `createdAt` |
+| `NoteDao.kt` | **new** — `observeAll(): LiveData<List<Note>>` + `suspend` insert/update/delete |
+| `NoteDatabase.kt` | **new** — the `@Database` singleton |
+| `MainActivity.kt` | drop the in-memory list; observe `dao.observeAll()`; insert in a coroutine |
 
-| File | Role |
-|------|------|
-| `Note.kt` | the data class (one note) |
-| `res/layout/item_note.xml` | how ONE row looks |
-| `res/layout/activity_main.xml` | the screen: `RecyclerView` + `FloatingActionButton` |
-| `NoteAdapter.kt` | turns a `Note` into a filled row |
-| `MainActivity.kt` | holds the data + wires it up (the "God Activity") |
+> Gradle already has the Room + coroutine dependencies wired up — you only write
+> Kotlin this session.
 
 ## 4. Verify (run it)
 
-- The app shows the three starter notes.
-- Tapping `+` adds a new note to the list.
-- **Rotate the screen** → every note you added disappears. That bug is the
-  whole point — we fix it in Session 3 with a `ViewModel`.
+- Tap `+` a few times → notes appear.
+- **Fully close the app** (swipe it away) and reopen → **your notes are still
+  there.** That persistence is the whole point of Session 2.
+- **Bonus — rotate the screen:** the notes stay too. Why? Because they now live
+  in the database, not in the Activity. (So what's left for a `ViewModel` to do?
+  That's Session 3 — it's about *clean architecture*, not just persistence.)
 
 ## 5. Save your work
 
 ```bash
 git add .
-git commit -m "Session 1: static UI + God Activity"
+git commit -m "Session 2: Room database (Entity + DAO + Database)"
 git push
 ```
 
 ## 6. Self-check against the reference
 
-You did this step on your own branch (started from `step-00-scaffold`). Compare
-your result with the reference solution for this step:
-
 ```bash
-git diff step-01-ui        # differences between your code and the solution
+git diff step-02-room        # differences between your code and the solution
 ```
 
-Small differences are fine — what matters is the same structure and that it runs.
+Same structure + it persists across a restart = you nailed it.
 
 ---
-**Next:** `step-02-room` — move the data out of the Activity into a real database.
+**Next:** `step-03-mvvm` — get the database code **out** of the Activity, into a
+Repository + ViewModel.
