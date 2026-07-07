@@ -11,8 +11,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    // Build the ViewModel through its Factory. The Factory wires up the Repository,
-    // which wires up the DAO — so this one block is the only place that assembly happens.
     private val viewModel: NoteViewModel by viewModels {
         val dao = NoteDatabase.getInstance(this).noteDao()
         NoteViewModelFactory(NoteRepository(dao))
@@ -23,15 +21,18 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val adapter = NoteAdapter(emptyList()) { note ->
-            Toast.makeText(this, "Clicked: ${note.title}", Toast.LENGTH_SHORT).show()
-        }
+        val adapter = NoteAdapter(
+            onClick = { note ->
+                Toast.makeText(this, "Clicked: ${note.title}", Toast.LENGTH_SHORT).show()
+            }
+        )
         binding.rvNotes.layoutManager = LinearLayoutManager(this)
         binding.rvNotes.adapter = adapter
 
-        // The Activity now only knows the ViewModel. No NoteDatabase, no NoteDao here.
-        viewModel.notes.observe(this) { notes ->
-            adapter.setData(notes)
+        // The ViewModel hands us finished rows (headers + notes). We just submit them;
+        // DiffUtil animates whatever actually changed.
+        viewModel.rows.observe(this) { rows ->
+            adapter.submitList(rows)
         }
 
         binding.fabAdd.setOnClickListener {
