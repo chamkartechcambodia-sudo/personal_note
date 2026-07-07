@@ -23,6 +23,10 @@ interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY isPinned DESC, updatedAt DESC")
     fun observeAll(): LiveData<List<Note>>
 
+    /** One note by id, or null if it's gone. Used to pre-fill the editor. */
+    @Query("SELECT * FROM notes WHERE id = :id")
+    suspend fun getById(id: Int): Note?
+
     @Insert
     suspend fun insert(note: Note): Long
 

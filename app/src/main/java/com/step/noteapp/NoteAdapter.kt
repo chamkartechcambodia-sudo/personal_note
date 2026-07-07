@@ -1,5 +1,6 @@
 package com.step.noteapp
 
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,15 +10,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.step.noteapp.databinding.ItemHeaderBinding
 import com.step.noteapp.databinding.ItemNoteBinding
 
-/**
- * Renders a list of [NoteRow]s — some rows are section headers, the rest are notes.
- *
- * This is a [ListAdapter], so instead of `notifyDataSetChanged()` we hand it a new
- * list via `submitList()` and DiffUtil figures out exactly which rows changed,
- * animating just those. Two view types means two layouts and two view holders.
- */
 class NoteAdapter(
-    private val onClick: (Note) -> Unit
+    private val onClick: (Note) -> Unit,
+    private val onLongClick: (Note) -> Unit
 ) : ListAdapter<NoteRow, RecyclerView.ViewHolder>(DIFF) {
 
     override fun getItemViewType(position: Int): Int =
@@ -44,7 +39,7 @@ class NoteAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(header: NoteRow.Header) {
             binding.tvHeader.setText(header.titleRes)
-            // Only the "Pinned" header shows the little pin icon.
+            // Only the "Pinned" section shows the pin icon, like the prototype.
             binding.ivHeaderPin.visibility =
                 if (header.titleRes == R.string.section_pinned) View.VISIBLE else View.GONE
         }
@@ -55,16 +50,22 @@ class NoteAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(note: Note) {
             val ctx = binding.root.context
-            // Fallbacks straight from the spec: empty title -> "Untitled",
-            // preview = first non-blank line of content, or "No content".
             binding.tvTitle.text = note.title.ifBlank { ctx.getString(R.string.untitled) }
             binding.tvPreview.text = note.content.lineSequence()
                 .firstOrNull { it.isNotBlank() }
                 ?: ctx.getString(R.string.no_content)
             binding.tvTime.text = TimeFormat.relative(note.updatedAt)
-            // The pin icon + pinned background arrive in Session 5, together with
-            // the pin action itself — there's nothing to pin yet.
+            binding.ivPin.visibility = if (note.isPinned) View.VISIBLE else View.GONE
+            // Pinned notes get a subtle cream background, like the prototype.
+            binding.root.setBackgroundColor(
+                ctx.getColor(if (note.isPinned) R.color.pinned_bg else android.R.color.transparent)
+            )
             binding.root.setOnClickListener { onClick(note) }
+            binding.root.setOnLongClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                onLongClick(note)
+                true
+            }
         }
     }
 
@@ -73,7 +74,6 @@ class NoteAdapter(
         private const val TYPE_ITEM = 1
 
         private val DIFF = object : DiffUtil.ItemCallback<NoteRow>() {
-            // "Are these the same row?" — compare identity (header key / note id).
             override fun areItemsTheSame(oldItem: NoteRow, newItem: NoteRow): Boolean = when {
                 oldItem is NoteRow.Header && newItem is NoteRow.Header ->
                     oldItem.titleRes == newItem.titleRes
@@ -82,7 +82,6 @@ class NoteAdapter(
                 else -> false
             }
 
-            // "Did the contents change?" — data classes make this a free `==`.
             override fun areContentsTheSame(oldItem: NoteRow, newItem: NoteRow): Boolean =
                 oldItem == newItem
         }

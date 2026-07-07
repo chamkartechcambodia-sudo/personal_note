@@ -13,6 +13,8 @@ class NoteRepository(private val dao: NoteDao) {
 
     val allNotes: LiveData<List<Note>> = dao.observeAll()
 
+    suspend fun getById(id: Int): Note? = dao.getById(id)
+
     suspend fun insert(note: Note): Long = dao.insert(note)
 
     suspend fun update(note: Note) = dao.update(note)

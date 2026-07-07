@@ -1,5 +1,6 @@
 package com.step.noteapp
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.viewModels
@@ -22,21 +23,35 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val adapter = NoteAdapter(
-            onClick = { note ->
-                Toast.makeText(this, "Clicked: ${note.title}", Toast.LENGTH_SHORT).show()
+            onClick = { note -> openEdit(note.id) },
+            onLongClick = { note ->
+                // note.isPinned is the state BEFORE the toggle, so the message
+                // describes what the tap is about to do.
+                viewModel.togglePin(note)
+                Toast.makeText(
+                    this,
+                    if (note.isPinned) R.string.toast_unpinned else R.string.toast_pinned,
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
         binding.rvNotes.layoutManager = LinearLayoutManager(this)
         binding.rvNotes.adapter = adapter
 
-        // The ViewModel hands us finished rows (headers + notes). We just submit them;
-        // DiffUtil animates whatever actually changed.
         viewModel.rows.observe(this) { rows ->
             adapter.submitList(rows)
         }
 
+        // The FAB now opens the editor in "new note" mode (no id passed).
         binding.fabAdd.setOnClickListener {
-            viewModel.addNote(title = "Note", content = "New content...")
+            startActivity(Intent(this, EditActivity::class.java))
         }
+    }
+
+    /** Open the editor for an existing note. */
+    private fun openEdit(id: Int) {
+        startActivity(Intent(this, EditActivity::class.java).apply {
+            putExtra(EditActivity.EXTRA_ID, id)
+        })
     }
 }
