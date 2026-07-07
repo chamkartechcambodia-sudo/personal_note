@@ -1,23 +1,38 @@
 package com.step.noteapp
 
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
+import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
 /**
- * Holds the screen's data and all the note operations (create / update / pin / delete).
+ * Holds the screen's data, the search query, and all note operations.
  *
- * The DAO already sorts notes; the **grouping** into "Pinned" / "All notes" sections
- * happens here in the ViewModel — the database just returns a flat, sorted list.
+ * The DAO sorts; the ViewModel groups. When a search is active we show a flat list
+ * (no sections); when it's empty we show the grouped "Pinned / All notes" list.
  */
 class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
 
-    /** Ready-to-render rows: section headers + note items. */
-    val rows: LiveData<List<NoteRow>> = repository.allNotes.map { notes -> buildRows(notes) }
+    private val query = MutableLiveData("")
+    val searchQuery: LiveData<String> = query
 
-    /** Load one note to pre-fill the editor. `suspend`, so callers use a coroutine. */
+    /**
+     * The rows to render. `switchMap` swaps which source we listen to whenever the
+     * query changes: the full list when the box is empty, the search results when
+     * it isn't. `map` then turns whichever list into rows.
+     */
+    val rows: LiveData<List<NoteRow>> = query.switchMap { q ->
+        val source = if (q.isBlank()) repository.allNotes else repository.search(q)
+        source.map { notes -> buildRows(notes, searching = q.isNotBlank()) }
+    }
+
+    fun setQuery(q: String) {
+        query.value = q
+    }
+
     suspend fun getNote(id: Int): Note? = repository.getById(id)
 
     /**
@@ -63,10 +78,14 @@ class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
         }
     }
 
-    /** Groups notes into Pinned / All notes. A header is only emitted when its
-     *  section actually has notes (so an empty section shows no header at all). */
-    private fun buildRows(notes: List<Note>): List<NoteRow> {
+    /**
+     * Groups notes into rows. While searching we return a flat list of items with
+     * no section headers (spec F7.6). Otherwise we split into Pinned / All notes,
+     * emitting a header only for a non-empty section.
+     */
+    private fun buildRows(notes: List<Note>, searching: Boolean): List<NoteRow> {
         if (notes.isEmpty()) return emptyList()
+        if (searching) return notes.map { NoteRow.Item(it) }
 
         val rows = mutableListOf<NoteRow>()
         val pinned = notes.filter { it.isPinned }

@@ -1,11 +1,9 @@
-# Step 05 — Create, edit, pin & delete
+# Step 06 — Empty state & search
 
 > ✋ **Read this before you open the IDE.** Do section 1 on paper first.
 
-**Start from:** `step-04-list`  ·  **Goal of this step:** a second screen
-(`EditActivity`) that creates and edits notes, plus **pin** (long-press) and
-**delete** (with confirmation). Once you can pin, the **Pinned** section finally
-appears.
+**Start from:** `step-05-crud`  ·  **Goal of this step:** show a friendly **empty
+state** when there are no notes, and let the user **search** notes as they type.
 
 ---
 
@@ -13,71 +11,63 @@ appears.
 
 Answer on paper:
 
-1. **One screen, two modes.** The same `EditActivity` handles both "new note" and
-   "edit existing". What single piece of data tells it which mode it's in? (Hint:
-   an id — and what value means "new"?) List 3 things that look different between
-   the two modes (title-bar text, the delete icon, the meta line).
-2. **Save rules** (spec F2.5–F2.7):
-   - title **and** content both empty → ?
-   - empty title but some content → save as ?
-   - when do you set `updatedAt`?
-3. **Pin has two cases** (decision **Q2**):
-   - long-press a note **in the list** (an existing note) → the pin is written to
-     the DB **when?**
-   - the pin toggle **inside a brand-new note** (no DB row yet) → it affects only
-     the ______ until the first save.
-   - Does flipping the pin change `updatedAt`? (Look at `togglePin`.)
-4. **Delete.** In which mode is delete even available? What are the exact texts on
-   the confirmation dialog, and what happens on *Cancel* vs *Delete*?
+1. **Two empty messages, one view.** There are two "nothing to show" situations:
+   the database is empty (F6: *"No notes yet"*), and a search matched nothing
+   (F7.8: *"No notes found"*). They share one layout but show different text —
+   **what decides which message appears?**
+2. **One list, two sources.** When the search box is empty you show the grouped
+   list; when it has text you show flat search results. How do you make a single
+   `rows` LiveData **switch** between two different source LiveDatas depending on
+   the query? (Which `Transformations` operator swaps the source?)
+3. **No sections while searching** (F7.6). Results are a flat list, newest first,
+   no Pinned/All headers. Where do you enforce that — the DAO, or `buildRows`?
+4. **Debounce (advanced, Q1).** Right now every keystroke fires a query. What
+   would you add to wait ~300ms after typing stops? (You *can't* do it cleanly
+   with LiveData — hold that thought for Session 7, where Flow makes it a
+   one-liner. The reference queries on every keystroke.)
 
 ## 2. Design checklist — tick before coding
 
-- [ ] I can explain how `id == 0` selects "new note" mode.
-- [ ] I can recite the three save rules from memory.
-- [ ] I can explain why pinning does **not** bump `updatedAt`.
-- [ ] I know delete is edit-only and needs a confirm dialog.
+- [ ] I can explain what flips the empty message between "No notes yet" / "No notes found".
+- [ ] I can explain `switchMap` swapping `allNotes` ↔ `search(q)`.
+- [ ] I know search results are flat (no headers) and where that's enforced.
+- [ ] I understand debounce is deferred to the Flow session.
 
-## 3. Now build it (open the guide: Session 5)
+## 3. Now build it (open the guide: Session 6)
 
 | File | Change |
 |------|--------|
-| `res/layout/item_note.xml` | richer row: adds the **pin icon** + a divider |
-| `res/layout/activity_edit.xml` | **new** — the editor screen (toolbar + title + content) |
-| `res/menu/menu_edit.xml` | **new** — pin / delete / save actions |
-| `EditActivity.kt` | **new** — new-vs-edit logic, save, delete dialog, pin toggle |
-| `NoteDao.kt` / `NoteRepository.kt` | add `getById(id)` (to pre-fill the editor) |
-| `NoteViewModel.kt` | add `getNote`, `saveNote`, `deleteNote`, `togglePin` |
-| `NoteAdapter.kt` | show the pin icon + pinned background; add long-press |
-| `MainActivity.kt` | FAB → new editor; tap → edit; long-press → `togglePin` |
-| `AndroidManifest.xml` | register `EditActivity` |
-
-> **Advanced (optional):** the reference always writes on save. Try adding
-> *change detection* (skip the DB write if title & content are unchanged — spec
-> **Q4**), and a targeted `updatePinStatus()` query instead of a full-row update.
+| `res/layout/activity_main.xml` | add the toolbar + the empty-state view |
+| `res/menu/menu_main.xml` | **new** — the search action (a `SearchView`) |
+| `NoteDao.kt` / `NoteRepository.kt` | add `search(q): LiveData<List<Note>>` |
+| `NoteViewModel.kt` | add `query` + `searchQuery`; `rows` via `switchMap`; `buildRows(searching)` |
+| `MainActivity.kt` | `setSupportActionBar`; wire the `SearchView`; toggle the empty state |
 
 ## 4. Verify (run it)
 
-- Tap `+` → editor opens in "New note" mode (delete hidden). Type, go back → the
-  note appears in the list.
-- **Long-press** a note → it pins, and a **"Pinned"** section pops up at the top
-  (that's Session 4's grouping code finally getting pinned data to show).
-- Tap a note → edit it → the list updates.
-- In an existing note, tap the trash icon → confirm → it's gone.
+- Delete every note → the **"No notes yet"** empty state shows, and the `+`
+  button stays visible.
+- Type in the search box → the list filters live. A query with no matches shows
+  **"No notes found"**. Clearing / closing search brings back the grouped list.
+- Search matches both **title and content**, and is case-insensitive.
 
 ## 5. Save your work
 
 ```bash
 git add .
-git commit -m "Session 5: create / edit / pin / delete"
+git commit -m "Session 6: empty state + search"
 git push
 ```
 
 ## 6. Self-check against the reference
 
 ```bash
-git diff step-05-crud
+git diff step-06-search
 ```
 
+This branch is a **fully working notes app** — every core requirement in
+`REQUIREMENTS.md` is met.
+
 ---
-**Next:** `step-06-search` — the **empty state** and **search** (filter as you
-type).
+**Next (bonus):** `step-07-flow` — swap LiveData for **Kotlin Flow / StateFlow**
+and see why the pros reach for it (and how debounce becomes one line).
