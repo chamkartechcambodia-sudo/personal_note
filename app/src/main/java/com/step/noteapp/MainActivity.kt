@@ -10,8 +10,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.step.noteapp.databinding.ActivityMainBinding
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -25,7 +29,7 @@ class MainActivity : AppCompatActivity() {
     private val adapter = NoteAdapter(
         onClick = { note -> openEdit(note.id) },
         onLongClick = { note ->
-            // note.isPinned is the state BEFORE the toggle.
+            // note.isPinned is the state BEFORE the toggle, so the message reflects the new state.
             viewModel.togglePin(note)
             Toast.makeText(
                 this,
@@ -48,19 +52,21 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, EditActivity::class.java))
         }
 
-        viewModel.rows.observe(this) { rows ->
-            adapter.submitList(rows)
-            // Empty state: which of the two "nothing here" messages depends on
-            // whether a search is active (no matches) or the list is truly empty.
-            val searching = viewModel.searchQuery.value?.isNotBlank() == true
-            binding.rvNotes.isVisible = rows.isNotEmpty()
-            binding.emptyState.isVisible = rows.isEmpty()
-            binding.tvEmptyTitle.setText(
-                if (searching) R.string.no_results_title else R.string.empty_title
-            )
-            binding.tvEmptySubtitle.setText(
-                if (searching) R.string.no_results_subtitle else R.string.empty_subtitle
-            )
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.rows.collect { rows ->
+                    adapter.submitList(rows)
+                    val searching = viewModel.searchQuery.value.isNotBlank()
+                    binding.rvNotes.isVisible = rows.isNotEmpty()
+                    binding.emptyState.isVisible = rows.isEmpty()
+                    binding.tvEmptyTitle.setText(
+                        if (searching) R.string.no_results_title else R.string.empty_title
+                    )
+                    binding.tvEmptySubtitle.setText(
+                        if (searching) R.string.no_results_subtitle else R.string.empty_subtitle
+                    )
+                }
+            }
         }
     }
 
@@ -80,7 +86,6 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
-        // Collapsing the search box clears the query, restoring the full list.
         searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
             override fun onMenuItemActionExpand(item: MenuItem): Boolean = true
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {

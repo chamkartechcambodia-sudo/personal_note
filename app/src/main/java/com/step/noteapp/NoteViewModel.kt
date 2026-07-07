@@ -1,33 +1,34 @@
 package com.step.noteapp
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.map
-import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Holds the screen's data, the search query, and all note operations.
- *
- * The DAO sorts; the ViewModel groups. When a search is active we show a flat list
- * (no sections); when it's empty we show the grouped "Pinned / All notes" list.
- */
+@OptIn(ExperimentalCoroutinesApi::class)
 class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
 
-    private val query = MutableLiveData("")
-    val searchQuery: LiveData<String> = query
+    private val query = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = query.asStateFlow()
 
-    /**
-     * The rows to render. `switchMap` swaps which source we listen to whenever the
-     * query changes: the full list when the box is empty, the search results when
-     * it isn't. `map` then turns whichever list into rows.
-     */
-    val rows: LiveData<List<NoteRow>> = query.switchMap { q ->
-        val source = if (q.isBlank()) repository.allNotes else repository.search(q)
-        source.map { notes -> buildRows(notes, searching = q.isNotBlank()) }
-    }
+    /** The rows to render: section headers + note items, reacting to the search query. */
+    val rows: StateFlow<List<NoteRow>> = query
+        .flatMapLatest { q ->
+            val source = if (q.isBlank()) repository.allNotes else repository.search(q)
+            source.map { notes -> buildRows(notes, searching = q.isNotBlank()) }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     fun setQuery(q: String) {
         query.value = q
@@ -35,10 +36,6 @@ class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
 
     suspend fun getNote(id: Int): Note? = repository.getById(id)
 
-    /**
-     * Save from the editor. `id == 0` means a brand-new note (insert); otherwise we
-     * update the existing row. An empty title is stored as "Untitled" (spec F2.6).
-     */
     fun saveNote(id: Int, title: String, content: String, isPinned: Boolean) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -70,19 +67,14 @@ class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
         viewModelScope.launch { repository.delete(note) }
     }
 
-    /** Flip a note's pinned state (long-press on the list). Deliberately does NOT
-     *  touch updatedAt — pinning isn't an "edit" (spec F4.4 / Q2). */
+    /** Flip a note's pinned state (used by long-press). Does not change updatedAt. */
     fun togglePin(note: Note) {
         viewModelScope.launch {
             repository.update(note.copy(isPinned = !note.isPinned))
         }
     }
 
-    /**
-     * Groups notes into rows. While searching we return a flat list of items with
-     * no section headers (spec F7.6). Otherwise we split into Pinned / All notes,
-     * emitting a header only for a non-empty section.
-     */
+    /** Groups notes into Pinned / All notes sections (no sections while searching). */
     private fun buildRows(notes: List<Note>, searching: Boolean): List<NoteRow> {
         if (notes.isEmpty()) return emptyList()
         if (searching) return notes.map { NoteRow.Item(it) }
