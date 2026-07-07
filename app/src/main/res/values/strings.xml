@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Personal Notes</string>
+    <string name="notes">Notes</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search notes…</string>
+    <string name="new_note">New note</string>
+    <string name="edit_note">Edit note</string>
+    <string name="title_hint">Title</string>
+    <string name="content_hint">Start writing…</string>
+    <string name="back">Back</string>
+    <string name="pin">Pin</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_title">Delete this note?</string>
+    <string name="delete_message">This action cannot be undone.</string>
+    <string name="empty_title">No notes yet</string>
+    <string name="empty_subtitle">Tap + to create your first note</string>
+    <string name="no_results_title">No matching notes</string>
+    <string name="no_results_subtitle">Try a different search</string>
+    <string name="section_pinned">Pinned</string>
+    <string name="section_all">All notes</string>
+    <string name="untitled">Untitled</string>
+    <string name="no_content">No content</string>
+    <string name="toast_pinned">Pinned</string>
+    <string name="toast_unpinned">Unpinned</string>
+</resources>

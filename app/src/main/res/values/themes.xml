@@ -1,0 +1,23 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Light-only theme matching the prototype (cream/amber/charcoal). -->
+    <style name="Theme.NoteApp" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/amber</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/amber_bg</item>
+        <item name="colorOnPrimaryContainer">@color/amber_dark</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="colorControlNormal">@color/muted</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+
+    <!-- Material 3 FABs are rounded squares by default; force a full circle like the prototype. -->
+    <style name="ShapeAppearanceOverlay.NoteApp.CircleFab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+</resources>
