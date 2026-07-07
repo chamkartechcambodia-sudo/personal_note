@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Serif "N" monogram, cream, centred inside the 66dp safe zone. -->
+    <path android:fillColor="#F5F1EA" android:pathData="M34,29h11v50h-11z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M63,29h11v50h-11z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M34,29L45,29L74,79L63,79Z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M28,29h23v7h-23z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M28,72h23v7h-23z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M57,29h23v7h-23z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M57,72h23v7h-23z" />
+    <!-- Small pushpin accent (cream head + amber centre) hinting the app's pin motif. -->
+    <path android:fillColor="#F5F1EA" android:pathData="M71.6,32L76.4,32L74,41Z" />
+    <path android:fillColor="#F5F1EA" android:pathData="M69.2,28a4.8,4.8 0 1,0 9.6,0a4.8,4.8 0 1,0 -9.6,0" />
+    <path android:fillColor="#BA7517" android:pathData="M72.1,28a1.9,1.9 0 1,0 3.8,0a1.9,1.9 0 1,0 -3.8,0" />
+</vector>
